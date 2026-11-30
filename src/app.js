@@ -65,11 +65,8 @@ async function commit(next){
 }
 const hideCompleted=$('#hide-completed');
 const kanbanCompact=$('#kanban-compact');
-kanbanCompact.checked=localStorage.getItem('voxys.kanbanCompact')==='true';
-kanbanCompact.onchange=()=>{
-  localStorage.setItem('voxys.kanbanCompact',String(kanbanCompact.checked));
-  renderList();
-};
+kanbanCompact.checked=true;
+kanbanCompact.onchange=renderList;
 function filteredTasks(){
   const excludeCompleted=view==='table'&&hideCompleted.checked;
   const q=$('#search').value.toLocaleLowerCase('ru'),status=$('#filter-status').value,owner=$('#filter-owner').value,due=$('#filter-due').value;const week=new Date(today()+'T12:00:00Z');week.setUTCDate(week.getUTCDate()+6);const end=week.toISOString().slice(0,10);return state.tasks.filter(t=>(!excludeCompleted||t.status!=='Завершена')&&(!q||[t.title,t.description,t.questions,t.stage,t.nextStep,t.owner,t.holder].join(' ').toLocaleLowerCase('ru').includes(q))&&(!status||t.status===status)&&(!owner||t.owner===owner)&&(!due||(due==='overdue'?overdue(t):t.status!=='Завершена'&&t.due>=today()&&t.due<=end))).sort(sortMode==='manual'?(a,b)=>a.sortOrder-b.sortOrder:(a,b)=>(a.status==='Завершена')-(b.status==='Завершена')||(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||a.createdAt.localeCompare(b.createdAt));}

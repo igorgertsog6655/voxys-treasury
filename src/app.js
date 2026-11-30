@@ -64,6 +64,12 @@ async function commit(next){
   try{const perform=()=>storageCommit(next);if(navigator.locks)await navigator.locks.request(KEY,perform);else perform();render();try{await writeConnected();fileStatus();}catch(e){fileStatus(e.message);toast('В браузере сохранено, но XLSX не обновлён: '+e.message);}}finally{busy=false;fileStatus($('#file-warning').classList.contains('error')&&!conflict?$('#file-warning').textContent:'');}
 }
 const hideCompleted=$('#hide-completed');
+const kanbanCompact=$('#kanban-compact');
+kanbanCompact.checked=localStorage.getItem('voxys.kanbanCompact')==='true';
+kanbanCompact.onchange=()=>{
+  localStorage.setItem('voxys.kanbanCompact',String(kanbanCompact.checked));
+  renderList();
+};
 function filteredTasks(){
   const excludeCompleted=view==='table'&&hideCompleted.checked;
   const q=$('#search').value.toLocaleLowerCase('ru'),status=$('#filter-status').value,owner=$('#filter-owner').value,due=$('#filter-due').value;const week=new Date(today()+'T12:00:00Z');week.setUTCDate(week.getUTCDate()+6);const end=week.toISOString().slice(0,10);return state.tasks.filter(t=>(!excludeCompleted||t.status!=='Завершена')&&(!q||[t.title,t.description,t.questions,t.stage,t.nextStep,t.owner,t.holder].join(' ').toLocaleLowerCase('ru').includes(q))&&(!status||t.status===status)&&(!owner||t.owner===owner)&&(!due||(due==='overdue'?overdue(t):t.status!=='Завершена'&&t.due>=today()&&t.due<=end))).sort(sortMode==='manual'?(a,b)=>a.sortOrder-b.sortOrder:(a,b)=>(a.status==='Завершена')-(b.status==='Завершена')||(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31')||a.createdAt.localeCompare(b.createdAt));}
@@ -103,6 +109,7 @@ taskHeaderObserver.observe(taskRegistryList);
 window.addEventListener('scroll',scheduleTaskHeadings,{passive:true});
 
 function renderList(){
+  kanbanCompact.closest('label').hidden=view!=='board';
   scheduleTaskHeadings();
   hideCompleted.closest('label').hidden=view!=='table';
   if(view==='table'&&$('#filter-status').value==='Завершена')hideCompleted.checked=false;
@@ -123,6 +130,7 @@ function renderList(){
       return comment?`<span class="board-last-comment"><span class="board-comment-label">Последний комментарий</span><span class="board-comment-label">${esc(comment.author)} · <time datetime="${esc(comment.at)}" style="display:inline">${formatTime(comment.at)}</time></span><span class="board-comment-text">${esc(comment.text)}</span></span>`:'';
     };
   if(view==='board'){
+    const compact=kanbanCompact.checked;
     const taskList=$('#task-list');
     const scrollLeft=taskList.querySelector('.board')?.scrollLeft||0;
     const columns=new Map(STATUSES.map(status=>[status,[]]));
@@ -132,12 +140,13 @@ function renderList(){
         <section class="board-column" data-kanban-status="${esc(status)}">
           <div class="board-heading">${statusBadge({status})}<span>${cards.length}</span></div>
           ${cards.map(t=>`
-            <article class="board-card"${taskColorStyle(t)} draggable="true" data-kanban-card="${esc(t.id)}" data-kanban-source="${esc(t.status)}">
-              <div class="board-card-heading"><span class="task-id">${esc(t.id.slice(0,8).toUpperCase())}</span><span class="board-grip" title="Перетащить карточку" aria-hidden="true">⋮⋮</span></div>
+            <article class="board-card${compact?' board-card-compact':''}"${taskColorStyle(t)} draggable="true" data-kanban-card="${esc(t.id)}" data-kanban-source="${esc(t.status)}">
+              ${compact?'':`<div class="board-card-heading"><span class="task-id">${esc(t.id.slice(0,8).toUpperCase())}</span><span class="board-grip" title="Перетащить карточку" aria-hidden="true">⋮⋮</span></div>`}
               <button type="button" class="board-card-open" data-task="${esc(t.id)}">
-                <strong>${esc(t.title)}</strong>${person(t.holder)}<span class="muted board-card-stage">${esc(t.stage||'Этап не указан')}</span>
-                <span class="due ${overdue(t)?'late':''}">${formatDate(t.due)}${overdue(t)?' · Просрочена':''}</span>${taskMeta(t)}
-                ${commentPreview(t.id)}
+                <strong>${esc(t.title)}</strong>${person(t.holder)}
+                ${compact?'':`<span class="muted board-card-stage">${esc(t.stage||'Этап не указан')}</span>`}
+                <span class="due ${overdue(t)?'late':''}">${formatDate(t.due)}${!compact&&overdue(t)?' · Просрочена':''}</span>
+                ${compact?'':taskMeta(t)+commentPreview(t.id)}
               </button>
               <button type="button" class="subtle board-move" data-kanban-move="${esc(t.id)}" aria-label="Переместить задачу: ${esc(t.title)}">Переместить</button>
             </article>`).join('')||'<div class="board-empty">Нет задач</div>'}

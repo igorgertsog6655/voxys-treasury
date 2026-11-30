@@ -5,9 +5,9 @@
   <meta name="theme-color" content="#20252b">
   <meta name="description" content="Рабочее пространство директора Казначейства: задачи, сроки, ответственные и история в одном XLSX.">
   <title>Казначейство · VOXYS</title>
-  <link rel="icon" href="assets/voxys-logo.png"><link rel="stylesheet" href="style.css?v=bank-factoring-2">
+  <link rel="icon" href="assets/voxys-logo.png"><link rel="stylesheet" href="style.css?v=kanban-compact-1">
   <script type="importmap">{"imports":{"./src/model.js":"./src/model.js?v=bank-factoring-1","./src/icons.js":"./src/icons.js?v=action-icons-1"}}</script>
-  <script src="vendor/xlsx.full.min.js" defer></script><script type="module" src="src/app.js?v=bank-factoring-2"></script>
+  <script src="vendor/xlsx.full.min.js" defer></script><script type="module" src="src/app.js?v=kanban-compact-1"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -52,7 +52,7 @@
         <div class="stats" id="stats"></div>
         <section class="registry task-registry" aria-label="Реестр задач">
           <div id="task-registry-controls">
-          <div class="registry-top"><div class="tabs"><button class="tab active" data-view="table"><span data-icon="list"></span> Список</button><button class="tab" data-view="board"><span data-icon="board"></span> Канбан</button></div><label class="registry-question-toggle"><input type="checkbox" id="show-task-last-comment"> Показывать последний комментарий</label><span class="record-count" id="record-count"></span></div>
+          <div class="registry-top"><div class="tabs"><button class="tab active" data-view="table"><span data-icon="list"></span> Список</button><button class="tab" data-view="board"><span data-icon="board"></span> Канбан</button></div><label class="registry-question-toggle"><input type="checkbox" id="show-task-last-comment"> Показывать последний комментарий</label><label class="registry-question-toggle" hidden><input type="checkbox" id="kanban-compact"> Краткая форма</label><span class="record-count" id="record-count"></span></div>
           <div class="filters"><select id="task-sort" aria-label="Сортировка задач"><option value="manual">Мой порядок</option><option value="due">По сроку</option></select><label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Поиск по задачам и пояснениям…" aria-label="Поиск задач"></label><select id="filter-status" aria-label="Статус"><option value="">Все статусы</option></select><select id="filter-owner" aria-label="Ответственный"><option value="">Все ответственные</option></select><select id="filter-due" aria-label="Срок"><option value="">Все сроки</option><option value="overdue">Просрочены</option><option value="week">Ближайшие 7 дней</option></select><label class="registry-question-toggle"><input type="checkbox" id="hide-completed"> Убрать завершённые</label><button class="icon-button" id="reset-filters" title="Сбросить фильтры" aria-label="Сбросить фильтры"><span data-icon="reset"></span></button></div>
           </div>
           <div id="task-list"></div>
@@ -80,7 +80,7 @@
               <li>Нажмите «Новая задача». Введите название, укажите основного ответственного и того, у кого задача сейчас. Добавьте срок, статус и следующий шаг, если они известны.</li>
               <li>Нажмите название задачи, чтобы оставить комментарий или открыть историю. Карандаш открывает редактирование полей, включая вопросы для уточнения и ссылки на результат.</li>
               <li>В «Списке» используйте поиск, фильтры и галочки «Показывать последний комментарий» и «Убрать завершённые». В режиме «Мой порядок» перетаскивайте строки за ⋮⋮.</li>
-              <li>В «Канбане» перетащите карточку или нажмите «Переместить». Укажите статус, исполнителя и комментарий к переходу.</li>
+              <li>В «Канбане» перетащите карточку или нажмите «Переместить». Укажите статус, исполнителя и комментарий к переходу. Включите «Краткая форма», чтобы видеть только название задачи, срок и текущего исполнителя.</li>
             </ul>
           </article>
           <article class="registry user-guide-card">

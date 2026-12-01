@@ -10,13 +10,36 @@ const contactFields = [
 ];
 const ownerField=['ownerId','Основной владелец'];
 const contactColumns=[['date','Дата последнего контакта'],...contactFields.slice(0,3)];
+const bankNameField=['name','Банк'];
+const defaultColumns=[...BANK_FLAGS,ownerField,...BANK_PROFILE_FIELDS.map(field=>
+  field[0]==='nextStep'?['nextStep','Дальнейшие шаги',field[2]]:field),...contactColumns];
+const columnsByKey=new Map(defaultColumns.map(field=>[field[0],field]));
+const flagKeys=new Set(BANK_FLAGS.map(([key])=>key));
+const defaultWidths={name:250,ownerId:220,stage:210,currentStatus:300,nextStep:320,date:190,contactedBy:230,counterparty:230,outcome:420};
+const columnSettingsKey='voxys.bankColumns';
+const minWidth=80,maxWidth=1200;
+
+function readColumnSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(columnSettingsKey));
+    const keys=Array.isArray(saved?.keys)?[...new Set(saved.keys.filter(key=>columnsByKey.has(key)))]:null;
+    const widths=Object.fromEntries(Object.entries(saved?.widths??{}).filter(([key,width])=>
+      (key==='name'||columnsByKey.has(key))&&Number.isInteger(width)&&width>=minWidth&&width<=maxWidth));
+    return {keys:keys??defaultColumns.map(([key])=>key),widths};
+  }catch{
+    return {keys:defaultColumns.map(([key])=>key),widths:{}};
+  }
+}
 
 export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,formatDate,icon}) {
   const section=document.getElementById('banks');
   section.innerHTML=`
     <div class="section-heading bank-heading">
       <div><h2>Работа с банками</h2><p>Стадии переговоров, следующие шаги, контактные лица и история общения.</p></div>
-      <button id="new-bank" class="primary" type="button">${icon('plus')} Добавить банк</button>
+      <div class="bank-heading-actions">
+        <button id="bank-columns-open" type="button">${icon('grid')} Колонки</button>
+        <button id="new-bank" class="primary" type="button">${icon('plus')} Добавить банк</button>
+      </div>
     </div>
     <div class="registry">
       <p class="bank-reorder-hint">Перетащите строку за ⋮⋮, чтобы изменить порядок банков.</p>
@@ -33,6 +56,22 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
       </label>
     </div>`;
   document.body.insertAdjacentHTML('beforeend',`
+    <dialog id="bank-columns-dialog" aria-labelledby="bank-columns-title">
+      <div class="dialog-head">
+        <h2 id="bank-columns-title">Настройка колонок</h2>
+        <button type="button" class="icon-button" data-close="bank-columns-dialog" aria-label="Закрыть">${icon('close')}</button>
+      </div>
+      <div class="dialog-body">
+        <p>Порядок сверху вниз соответствует порядку колонок слева направо. Колонка «Банк» закреплена слева.</p>
+        <ol id="bank-columns-order"></ol>
+        <label>Доступные поля<select id="bank-columns-available"></select></label>
+        <button id="bank-columns-add" type="button">${icon('plus')} Добавить колонку</button>
+      </div>
+      <div class="dialog-foot">
+        <button id="bank-columns-reset" type="button">Сбросить</button>
+        <button id="bank-columns-save" class="primary" type="button">Применить</button>
+      </div>
+    </dialog>
     <dialog id="bank-details" aria-labelledby="bank-title">
       <div id="bank-detail-content"></div>
     </dialog>
@@ -106,6 +145,106 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
   const scrollRanges=scrollBars.map(bar=>bar.querySelector('input'));
   let editedBankId='',contactBankId='',editedContactId='';
   let draft=null;
+
+  let columnSettings=readColumnSettings(),pendingColumns;
+  const columnsDialog=document.getElementById('bank-columns-dialog');
+  const columnsOrder=document.getElementById('bank-columns-order');
+  const columnsAvailable=document.getElementById('bank-columns-available');
+  const columnsAdd=document.getElementById('bank-columns-add');
+  const widthOf=key=>columnSettings.widths[key]??defaultWidths[key]??112;
+  const visibleKeys=()=>['name',...columnSettings.keys];
+  const tableWidth=()=>visibleKeys().reduce((width,key)=>width+widthOf(key),0);
+  function saveColumnSettings(){
+    try{localStorage.setItem(columnSettingsKey,JSON.stringify(columnSettings));}
+    catch{toast('Настройки применены, но браузер не сохранил их.');}
+  }
+  function renderColumnSettings(focusIndex){
+    columnsOrder.innerHTML=pendingColumns.keys.map((key,index)=>{
+      const label=columnsByKey.get(key)[1];
+      return `<li><span>${label}</span><div class="bank-column-actions">
+        <button type="button" data-column-action="up" data-index="${index}" aria-label="Сдвинуть левее: ${label}"${index===0?' disabled':''}>↑</button>
+        <button type="button" data-column-action="down" data-index="${index}" aria-label="Сдвинуть правее: ${label}"${index===pendingColumns.keys.length-1?' disabled':''}>↓</button>
+        <button type="button" data-column-action="hide" data-index="${index}" aria-label="Скрыть: ${label}">${icon('trash')}</button>
+      </div></li>`;
+    }).join('');
+    const available=defaultColumns.filter(([key])=>!pendingColumns.keys.includes(key));
+    columnsAvailable.innerHTML=available.length?available.map(([key,label])=>`<option value="${key}">${label}</option>`).join(''):
+      '<option value="">Все поля добавлены</option>';
+    columnsAvailable.disabled=columnsAdd.disabled=!available.length;
+    if(focusIndex!==undefined){
+      const row=columnsOrder.children[Math.min(focusIndex,pendingColumns.keys.length-1)];
+      (row?.querySelector('button:not(:disabled)')??columnsAvailable).focus();
+    }
+  }
+  document.getElementById('bank-columns-open').onclick=()=>{
+    if(draft)return toast('Сохраните или отмените правку в открытой ячейке.');
+    pendingColumns={keys:[...columnSettings.keys],widths:{...columnSettings.widths}};
+    renderColumnSettings();
+    columnsDialog.showModal();
+  };
+  columnsOrder.onclick=event=>{
+    const button=event.target.closest('[data-column-action]');
+    if(!button)return;
+    const index=Number(button.dataset.index);
+    const [key]=pendingColumns.keys.splice(index,1);
+    const action=button.dataset.columnAction;
+    const destination=index+(action==='up'?-1:1);
+    if(action!=='hide')pendingColumns.keys.splice(destination,0,key);
+    renderColumnSettings(action==='hide'?index:destination);
+  };
+  columnsAdd.onclick=()=>{
+    if(!columnsAvailable.value)return;
+    pendingColumns.keys.push(columnsAvailable.value);
+    renderColumnSettings(pendingColumns.keys.length-1);
+  };
+  document.getElementById('bank-columns-reset').onclick=()=>{
+    pendingColumns={keys:defaultColumns.map(([key])=>key),widths:{}};
+    renderColumnSettings();
+  };
+  document.getElementById('bank-columns-save').onclick=()=>{
+    columnSettings=pendingColumns;
+    saveColumnSettings();
+    columnsDialog.close();
+    render();
+  };
+
+  function resizeColumn(handle,width){
+    const key=handle.dataset.bankResize;
+    const value=Math.max(minWidth,Math.min(maxWidth,Math.round(width)));
+    columnSettings.widths[key]=value;
+    const table=handle.closest('table');
+    table.querySelector(`col[data-bank-col="${key}"]`).style.width=`${value}px`;
+    table.style.width=`${tableWidth()}px`;
+    handle.setAttribute('aria-valuenow',String(value));
+    syncScrollbar();
+  }
+  let resizing=null;
+  bankList.addEventListener('pointerdown',event=>{
+    const handle=event.target.closest('[data-bank-resize]');
+    if(!handle||event.button!==0||resizing)return;
+    event.preventDefault();
+    handle.focus({preventScroll:true});
+    handle.setPointerCapture(event.pointerId);
+    resizing={handle,pointerId:event.pointerId,start:event.clientX,width:widthOf(handle.dataset.bankResize)};
+  });
+  bankList.addEventListener('pointermove',event=>{
+    if(resizing?.pointerId!==event.pointerId)return;
+    resizeColumn(resizing.handle,resizing.width+event.clientX-resizing.start);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    bankList.addEventListener(type,event=>{
+      if(resizing?.pointerId!==event.pointerId)return;
+      resizing=null;
+      saveColumnSettings();
+    });
+  }
+  bankList.addEventListener('keydown',event=>{
+    const handle=event.target.closest('[data-bank-resize]');
+    if(!handle||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    resizeColumn(handle,widthOf(handle.dataset.bankResize)+(event.key==='ArrowRight'?10:-10));
+    saveColumnSettings();
+  });
 
   function syncScrollbar() {
     const max=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
@@ -204,6 +343,16 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
     </div></td>`;
     return `<td>${edit}${!value&&fallback?`<small class="bank-summary muted">Из последнего контакта: ${esc(fallback)}</small>`:''}</td>`;
   }
+  function renderBankColumn(bank,[key,,heading],latest){
+    if(flagKeys.has(key))return `<td class="bank-flag"><label class="bank-flag-control">
+      <input type="checkbox" data-bank-flag="${key}" data-bank-id="${esc(bank.id)}"
+        aria-label="${heading} — ${esc(bank.name)}"${bank[key]?' checked':''}>
+      ${key==='refusal'?'<span class="bank-refusal-mark" aria-hidden="true">×</span>':''}
+    </label></td>`;
+    if(key==='nextStep'&&latest)return inlineCell(bank,contactFields[3],{contact:latest});
+    const contact=contactColumns.some(([field])=>field===key)?latest??null:undefined;
+    return inlineCell(bank,columnsByKey.get(key),{contact});
+  }
   function render() {
     const activeEditor=document.activeElement?.closest('.bank-inline-form');
     const active=document.activeElement;
@@ -216,26 +365,25 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
       const latest=latestByBank.get(contact.bankId);
       if(!latest||compareBankContacts(contact,latest)<=0)latestByBank.set(contact.bankId,contact);
     }
+    const columns=columnSettings.keys.map(key=>columnsByKey.get(key));
+    const scrollLeft=viewport.scrollLeft;
     bankList.innerHTML=banks.length?`
-      <table class="bank-table">
-        <thead><tr><th>Банк</th>${BANK_FLAGS.map(([,label])=>`<th scope="col" class="bank-flag">${label}</th>`).join('')}${[ownerField,...BANK_PROFILE_FIELDS,...contactColumns].map(([key,label])=>`<th>${key==='nextStep'?'Дальнейшие шаги':label}</th>`).join('')}</tr></thead>
+      <table class="bank-table" style="width:${tableWidth()}px">
+        <colgroup>${visibleKeys().map(key=>`<col data-bank-col="${key}" style="width:${widthOf(key)}px">`).join('')}</colgroup>
+        <thead><tr>${[bankNameField,...columns].map(([key,label])=>`<th scope="col"${flagKeys.has(key)?' class="bank-flag"':''}>${label}
+          <span class="bank-column-resize" data-bank-resize="${key}" role="separator" tabindex="0"
+            aria-orientation="vertical" aria-label="Ширина колонки «${label}»"
+            aria-valuemin="${minWidth}" aria-valuemax="${maxWidth}" aria-valuenow="${widthOf(key)}" title="Потяните, чтобы изменить ширину"></span>
+        </th>`).join('')}</tr></thead>
         <tbody>${banks.map(bank=>{
           const latest=latestByBank.get(bank.id);
           return `<tr data-bank-row="${esc(bank.id)}"${teamColorStyle(bank.ownerId?colorFor(bank.ownerId):'')}>
             ${inlineCell(bank,['name','Название банка',180])}
-            ${BANK_FLAGS.map(([key,label,heading])=>`<td class="bank-flag"><label class="bank-flag-control">
-              <input type="checkbox" data-bank-flag="${key}" data-bank-id="${esc(bank.id)}"
-                aria-label="${heading} — ${esc(bank.name)}"${bank[key]?' checked':''}>
-              ${key==='refusal'?'<span class="bank-refusal-mark" aria-hidden="true">×</span>':''}
-            </label></td>`).join('')}
-            ${inlineCell(bank,ownerField)}
-            ${BANK_PROFILE_FIELDS.map(field=>field[0]==='nextStep'
-              ?inlineCell(bank,latest?contactFields.find(([key])=>key==='nextSteps'):['nextStep','Дальнейшие шаги',3000],latest?{contact:latest}:{})
-              :inlineCell(bank,field)).join('')}
-            ${contactColumns.map(field=>inlineCell(bank,field,{contact:latest??null})).join('')}
+            ${columns.map(field=>renderBankColumn(bank,field,latest)).join('')}
           </tr>`;
         }).join('')}</tbody>
       </table>`:`<div class="empty"><span class="module-symbol">${icon('phone')}</span><h3>Добавьте первый банк</h3><p>Откройте карточку банка, чтобы записать итоги звонка или встречи.</p></div>`;
+    viewport.scrollLeft=scrollLeft;
     updatePinnedHeader(bankList.querySelector('.bank-table'));
     const input=focusedName&&bankList.querySelector('.bank-inline-form')?.elements[focusedName];
     if(input){

@@ -290,6 +290,7 @@ export const BANK_REPRESENTATIVE_FIELDS=[
 export const BANK_FLAGS=[
   ['factoring','Факторинг','Обсуждаем факторинг'],
   ['lending','Кредитование','Кредитование'],
+  ['payroll','ЗП проект','ЗП проект'],
   ['refusal','Отказ','Отказ']
 ];
 function validateBank(bank) {

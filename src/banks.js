@@ -23,6 +23,12 @@ function readColumnSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem(columnSettingsKey));
     const keys=Array.isArray(saved?.keys)?[...new Set(saved.keys.filter(key=>columnsByKey.has(key)))]:null;
+    if(keys&&saved.version!==2&&!keys.includes('payroll')){
+      const lendingIndex=keys.indexOf('lending');
+      const refusalIndex=keys.indexOf('refusal');
+      const position=lendingIndex>=0?lendingIndex+1:refusalIndex>=0?refusalIndex:keys.length;
+      keys.splice(position,0,'payroll');
+    }
     const widths=Object.fromEntries(Object.entries(saved?.widths??{}).filter(([key,width])=>
       (key==='name'||columnsByKey.has(key))&&Number.isInteger(width)&&width>=minWidth&&width<=maxWidth));
     return {keys:keys??defaultColumns.map(([key])=>key),widths};
@@ -155,7 +161,7 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
   const visibleKeys=()=>['name',...columnSettings.keys];
   const tableWidth=()=>visibleKeys().reduce((width,key)=>width+widthOf(key),0);
   function saveColumnSettings(){
-    try{localStorage.setItem(columnSettingsKey,JSON.stringify(columnSettings));}
+    try{localStorage.setItem(columnSettingsKey,JSON.stringify({...columnSettings,version:2}));}
     catch{toast('Настройки применены, но браузер не сохранил их.');}
   }
   function renderColumnSettings(focusIndex){

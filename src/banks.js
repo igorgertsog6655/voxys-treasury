@@ -1,4 +1,4 @@
-import {compareBankContacts,moveBank,saveBank,saveBankContact,today,BANK_PROFILE_FIELDS,BANK_REPRESENTATIVE_FIELDS} from './model.js';
+import {compareBankContacts,moveBank,saveBank,saveBankContact,today,BANK_FLAGS,BANK_PROFILE_FIELDS,BANK_REPRESENTATIVE_FIELDS} from './model.js';
 import {teamColors,teamColorStyle} from './team-colors.js?v=1';
 import {createPinnedTableHeader} from './pinned-table-header.js?v=bank-scroll-1';
 
@@ -218,13 +218,16 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
     }
     bankList.innerHTML=banks.length?`
       <table class="bank-table">
-        <thead><tr><th>Банк</th><th scope="col" class="bank-factoring" title="Обсуждаем факторинг">Факторинг</th>${[ownerField,...BANK_PROFILE_FIELDS,...contactColumns].map(([key,label])=>`<th>${key==='nextStep'?'Дальнейшие шаги':label}</th>`).join('')}</tr></thead>
+        <thead><tr><th>Банк</th>${BANK_FLAGS.map(([,label])=>`<th scope="col" class="bank-flag">${label}</th>`).join('')}${[ownerField,...BANK_PROFILE_FIELDS,...contactColumns].map(([key,label])=>`<th>${key==='nextStep'?'Дальнейшие шаги':label}</th>`).join('')}</tr></thead>
         <tbody>${banks.map(bank=>{
           const latest=latestByBank.get(bank.id);
           return `<tr data-bank-row="${esc(bank.id)}"${teamColorStyle(bank.ownerId?colorFor(bank.ownerId):'')}>
             ${inlineCell(bank,['name','Название банка',180])}
-            <td class="bank-factoring"><input type="checkbox" data-bank-factoring="${esc(bank.id)}"
-              aria-label="Обсуждаем факторинг — ${esc(bank.name)}"${bank.factoring?' checked':''}></td>
+            ${BANK_FLAGS.map(([key,label,heading])=>`<td class="bank-flag"><label class="bank-flag-control">
+              <input type="checkbox" data-bank-flag="${key}" data-bank-id="${esc(bank.id)}"
+                aria-label="${heading} — ${esc(bank.name)}"${bank[key]?' checked':''}>
+              ${key==='refusal'?'<span class="bank-refusal-mark" aria-hidden="true">×</span>':''}
+            </label></td>`).join('')}
             ${inlineCell(bank,ownerField)}
             ${BANK_PROFILE_FIELDS.map(field=>field[0]==='nextStep'
               ?inlineCell(bank,latest?contactFields.find(([key])=>key==='nextSteps'):['nextStep','Дальнейшие шаги',3000],latest?{contact:latest}:{})
@@ -320,17 +323,18 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
     if(target?.dataset.bankRow)void reorder(grip.dataset.bankDrag,target.dataset.bankRow,down,true);
   });
   bankList.addEventListener('change',async event=>{
-    const checkbox=event.target.closest('[data-bank-factoring]');
-    if(!checkbox)return;
+    const checkbox=event.target.closest('[data-bank-flag]');
+    const key=checkbox?.dataset.bankFlag;
+    if(!BANK_FLAGS.some(([field])=>field===key))return;
     const state=getState();
-    const bank=state.banks.find(item=>item.id===checkbox.dataset.bankFactoring);
+    const bank=state.banks.find(item=>item.id===checkbox.dataset.bankId);
     if(!bank)return;
     try{
       if(!canEdit())throw Error('Дождитесь завершения сохранения.');
-      const next=saveBank(state,{id:bank.id,name:bank.name,factoring:checkbox.checked});
+      const next=saveBank(state,{id:bank.id,name:bank.name,[key]:checkbox.checked});
       if(next!==state)await commit(next);
     }catch(err){
-      checkbox.checked=Boolean(bank.factoring);
+      checkbox.checked=Boolean(bank[key]);
       toast(err.message);
     }
   });

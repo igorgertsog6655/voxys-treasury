@@ -7,7 +7,7 @@
 
 .bank-heading,.bank-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .bank-table{min-width:0;table-layout:fixed}
-.bank-table thead th{position:relative;width:auto;white-space:normal;overflow-wrap:anywhere}
+.bank-table thead th{position:relative;width:auto;white-space:normal;hyphens:auto;overflow-wrap:anywhere;text-transform:none}
 .bank-table td{vertical-align:top;overflow-wrap:anywhere}
 .bank-name{border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:600;color:#23614e;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
 .bank-name:hover{text-decoration:underline}

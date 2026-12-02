@@ -5,9 +5,14 @@
   <meta name="theme-color" content="#20252b">
   <meta name="description" content="Рабочее пространство директора Казначейства: задачи, сроки, ответственные и история в одном XLSX.">
   <title>Казначейство · VOXYS</title>
-  <link rel="icon" href="assets/voxys-logo.png"><link rel="stylesheet" href="style.css?v=bank-wrap-1">
+  <script>
+    try {
+      if (localStorage.getItem('voxys.theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
+  <link rel="icon" href="assets/voxys-logo.png"><link rel="stylesheet" href="style.css?v=night-mode-1">
   <script type="importmap">{"imports":{"./src/model.js":"./src/model.js?v=bank-payroll-1","./src/icons.js":"./src/icons.js?v=action-icons-1"}}</script>
-  <script src="vendor/xlsx.full.min.js" defer></script><script type="module" src="src/app.js?v=bank-payroll-1"></script>
+  <script src="vendor/xlsx.full.min.js" defer></script><script type="module" src="src/app.js?v=night-mode-1"></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -40,6 +45,10 @@
       <button type="button" id="sidebar-sync-refresh">Обновить с GitHub</button>
       <button type="button" id="sidebar-sync-connect" hidden>Настроить доступ</button>
     </div>
+    <label class="sidebar-theme">
+      <input type="checkbox" id="night-mode" role="switch">
+      <span>Ночной режим</span>
+    </label>
     <div class="sidebar-bottom"><div class="avatar">ИГ</div><div>Игорь Герцог</div></div>
   </aside>
   <div class="shell">

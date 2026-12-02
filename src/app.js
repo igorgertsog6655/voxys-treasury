@@ -10,6 +10,13 @@ import {STATUSES,FIELDS,blankState,validateState,hasRecords,saveTask,addComment,
 import {encodeWorkbook,decodeWorkbook} from './workbook.js?v=bank-payroll-1';
 import {icon,hydrateIcons} from './icons.js';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nightMode=$('#night-mode');
+nightMode.checked=document.documentElement.dataset.theme==='dark';
+nightMode.addEventListener('change',()=>{
+  const theme=nightMode.checked?'dark':'light';
+  document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem('voxys.theme',theme);}catch{}
+});
 const KEY='voxys.treasury.v1';let state=blankState(),rawAtLoad=localStorage.getItem(KEY),conflict=false;
 try{if(rawAtLoad)state=validateState(JSON.parse(rawAtLoad));}catch(e){conflict=true;setTimeout(()=>toast('Не удалось прочитать сохранённые данные. Не очищайте браузер: сохраните резервную копию через инструменты браузера.'),200);}
 let sortMode=localStorage.getItem('voxys.taskSort')||'manual';

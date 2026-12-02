@@ -167,18 +167,18 @@
 .matrix-table .matrix-column-drop-before{box-shadow:inset 3px 0 #d5a52f}
 .matrix-table .matrix-column-drop-after{box-shadow:inset -3px 0 #d5a52f}
 
-.brand-winter{position:relative;background:linear-gradient(165deg,#e6f0f8 0%,#fff 50%)}
+.brand-winter{
+  position:relative;padding-top:24px;padding-bottom:14px;
+  background:#a6ddf4 url("assets/voxys-winter-snowbank.jpg") center / 100% 100% no-repeat
+}
 .brand-winter-mark{position:relative;display:block}
 .brand-snow{position:absolute;inset:0;pointer-events:none}
 .brand-snow i{
-  position:absolute;left:var(--x);top:var(--y,-1px);width:var(--w);height:16%;min-height:2px;
-  border-radius:55% 50% 42% 48%;background:linear-gradient(#fff 35%,#e7f4fc 82%);
-  box-shadow:0 1px 1px #26556f65
+  position:absolute;left:var(--x);top:var(--y,-1px);width:var(--w);aspect-ratio:144/31;
+  background:url("assets/voxys-winter-snowcap.png") center / contain no-repeat;
+  filter:drop-shadow(0 1px 0 #1a425849)
 }
-.brand-snow i::after{
-  content:"";position:absolute;top:51%;left:32%;width:24%;height:75%;border-radius:0 0 65% 70%;
-  background:#e7f4fc
-}
+.brand-snow i:nth-child(2n){transform:scaleX(-1)}
 .brand-garland{
   position:absolute;left:9%;right:9%;bottom:-7px;height:16px;pointer-events:none
 }
@@ -208,7 +208,7 @@
   13%,19%{filter:brightness(1.16);box-shadow:inset -2px -2px #30434927,0 0 8px 1px currentColor}
 }
 @media(max-width:760px){
-  .brand-winter{margin-bottom:8px}
+  .brand-winter{margin-bottom:8px;padding-top:17px;padding-bottom:10px}
   .brand-garland i{width:8px;height:10px}
   .brand-garland i::before{left:1px;right:1px}
 }
@@ -254,21 +254,7 @@
   .brand-santa-hat::after{height:4px}
 }
 
-.brand-winter-mark::before{
-  content:"";position:absolute;left:-3%;right:-3%;bottom:-3px;height:36%;
-  background:
-    radial-gradient(ellipse at 12% 100%,#fdfefe 0 67%,transparent 71%) left bottom/31% 85% no-repeat,
-    radial-gradient(ellipse at 50% 105%,#f7fcff 0 66%,transparent 70%) center bottom/61% 100% no-repeat,
-    radial-gradient(ellipse at 82% 108%,#fff 0 67%,transparent 71%) right bottom/45% 93% no-repeat;
-  filter:drop-shadow(0 1px 1px #6a97b275);
-  pointer-events:none
-}
 .brand-winter-mark img{position:relative;filter:drop-shadow(0 1px 1px #25475852)}
-.brand-winter-mark::after{
-  content:"";position:absolute;left:-2%;right:-2%;bottom:-4px;height:5px;
-  border-radius:45% 48% 45% 40%;background:linear-gradient(178deg,#fff 41%,#e7f3fa);
-  pointer-events:none
-}
 
 /* Quick contact action beside each bank name. */
 .bank-add-contact{flex:none;width:28px;height:28px;padding:4px;border:1px solid #c85a00;border-radius:6px;background:#e87513;color:#fff}
@@ -364,10 +350,14 @@ html[data-theme="dark"]{
   --night-muted:#3e4d60;
   --night-accent:#684800;
   --night-danger:#9c2029;
-  background-color:var(--team-color);
+  background-color:color-mix(in srgb,var(--team-color) 76%,transparent);
   color:var(--night-ink)
 }
-[data-theme="dark"] .board-card[style*="--team-color"]{border-color:var(--team-color)}
+[data-theme="dark"] .bank-table tr[data-bank-row][style*="--team-color"]>td:first-child,
+[data-theme="dark"] .bank-table tr[data-bank-row][style*="--team-color"]:hover>td:first-child{
+  background-color:color-mix(in srgb,var(--team-color) 76%,var(--night-panel))
+}
+[data-theme="dark"] .board-card[style*="--team-color"]{border-color:color-mix(in srgb,var(--team-color) 76%,transparent)}
 [data-theme="dark"] .board-card[style*="--team-color"] .board-card-open{color:var(--night-ink)}
 [data-theme="dark"] :is(.task-table,.bank-table) tr[style*="--team-color"] :is(.bank-inline-edit:hover,.bank-inline-edit:focus-visible,.icon-button:hover){
   background:color-mix(in srgb,var(--team-color) 85%,#334155);color:var(--night-ink)

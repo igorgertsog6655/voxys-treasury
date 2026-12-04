@@ -295,7 +295,8 @@ html[data-theme="dark"]{
   --night-raised:#252f3e;
   --night-hover:#303d51;
   --night-border:#3b485e;
-  --night-ink:#edf1f8;
+  --night-control-ink:#edf1f8;
+  --night-ink:var(--night-control-ink);
   --night-muted:#b4c0d1;
   --night-accent:#f1cc74;
 }
@@ -326,11 +327,11 @@ html[data-theme="dark"]{
 [data-theme="dark"] :is(.notice.error,.form-error,.due.late,.stat.late .number,.matrix-function .matrix-unassigned,.bank-refusal-mark,.icon-button.delete-icon){color:var(--night-danger,#ff8989)}
 [data-theme="dark"] button:not(.primary,.tab,.icon-button,.task-title,.board-card-open,.bank-name,.bank-inline-edit,.bank-add-contact,.sidebar-sync button),
 [data-theme="dark"] :is(input:not([type="checkbox"],[type="range"]),select,textarea){
-  background:var(--night-raised);color:var(--night-ink);border-color:var(--night-border)
+  background:var(--night-raised);color:var(--night-control-ink);border-color:var(--night-border)
 }
 [data-theme="dark"] .search input{background:transparent}
 [data-theme="dark"] :is(button:not(.primary,.tab,.task-title,.board-card-open,.bank-name,.bank-add-contact,.sidebar-sync button):hover,.bank-inline-edit:focus-visible){
-  background:var(--night-hover);color:var(--night-ink);border-color:var(--night-border)
+  background:var(--night-hover);color:var(--night-control-ink);border-color:var(--night-border)
 }
 [data-theme="dark"] .icon-button.action-icon{color:var(--night-muted)}
 [data-theme="dark"] .icon-button.action-icon.delete-icon{color:var(--night-danger,#ff8989)}

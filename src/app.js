@@ -7,7 +7,7 @@ import {createPeopleUI} from './people.js?v=team-color-menu-1';
 import {createKanbanMoves} from './kanban.js?v=move-preview-1';
 import {createGitHubUI} from './github-ui.js?v=1';
 import {STATUSES,FIELDS,blankState,validateState,hasRecords,saveTask,addComment,today,overdue,safeLink} from './model.js';
-import {encodeWorkbook,decodeWorkbook} from './workbook.js?v=bank-marks-save-1';
+import {encodeWorkbook,decodeWorkbook} from './workbook.js?v=bank-marks-save-2';
 import {icon,hydrateIcons} from './icons.js';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nightMode=$('#night-mode');

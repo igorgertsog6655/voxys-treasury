@@ -46,7 +46,7 @@ export function toWorkbook(state,X=globalThis.XLSX) {
   X.utils.book_append_sheet(wb,functions,'Функции казначейства');
   X.utils.book_append_sheet(wb,sheet(state.functionSections,sectionFields,X),'Разделы функций');
   X.utils.book_append_sheet(wb,sheet(state.functionAssignments,functionAssignmentFields,X),'Назначения по функциям');
-  const settings=[['Параметр','Значение'],['Формат','VOXYS Treasury'],['Версия',8],['Ревизия',state.revision],['Выгружено',new Date().toISOString()],['Часовой пояс','Asia/Novosibirsk']];
+  const settings=[['Параметр','Значение'],['Формат','VOXYS Treasury'],['Версия',9],['Ревизия',state.revision],['Выгружено',new Date().toISOString()],['Часовой пояс','Asia/Novosibirsk']];
   if(state.matrixPersonOrder)settings.push(['Порядок сотрудников в функциях',JSON.stringify(state.matrixPersonOrder)]);
   X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(settings),'Настройки');
   return wb;
@@ -73,7 +73,7 @@ export function decodeWorkbook(bytes,X=globalThis.XLSX) {
   // Formulas are not evaluated by this application. Refuse them rather than trust cached results.
   for(const ws of Object.values(wb.Sheets))for(const [key,cell]of Object.entries(ws))if(!key.startsWith('!')&&cell.f)throw Error('В файле есть формулы. Замените их значениями перед импортом.');
   const meta=readRows(wb,'Настройки',{key:'Параметр',value:'Значение'},X);const get=k=>meta.find(r=>r.key===k)?.value;
-  const version=Number(get('Версия'));if(get('Формат')!=='VOXYS Treasury'||![1,2,3,4,5,6,7,8].includes(version))throw Error('Откройте XLSX, созданный этим приложением (версии 1–8).');
+  const version=Number(get('Версия'));if(get('Формат')!=='VOXYS Treasury'||![1,2,3,4,5,6,7,8,9].includes(version))throw Error('Откройте XLSX, созданный этим приложением (версии 1–9).');
   const s=blankState();s.revision=Number(get('Ревизия'));
   const matrixPersonOrder=get('Порядок сотрудников в функциях');
   if(matrixPersonOrder!==undefined&&matrixPersonOrder!=='')s.matrixPersonOrder=JSON.parse(String(matrixPersonOrder));

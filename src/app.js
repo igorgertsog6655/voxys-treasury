@@ -1,13 +1,13 @@
 import {teamColors,teamColorStyle} from './team-colors.js?v=1';
 import {createFunctionMatrix} from './function-matrix.js?v=matrix-sections-1';
-import {createBanksUI} from './banks.js?v=bank-payroll-1';
+import {createBanksUI} from './banks.js?v=bank-marks-save-1';
 import {createTaskOrdering} from './task-ordering.js';
 import {createInlineQuestions} from './inline-questions.js?v=action-icons-1';
 import {createPeopleUI} from './people.js?v=team-color-menu-1';
 import {createKanbanMoves} from './kanban.js?v=move-preview-1';
 import {createGitHubUI} from './github-ui.js?v=1';
 import {STATUSES,FIELDS,blankState,validateState,hasRecords,saveTask,addComment,today,overdue,safeLink} from './model.js';
-import {encodeWorkbook,decodeWorkbook} from './workbook.js?v=bank-payroll-1';
+import {encodeWorkbook,decodeWorkbook} from './workbook.js?v=bank-marks-save-1';
 import {icon,hydrateIcons} from './icons.js';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nightMode=$('#night-mode');
@@ -44,6 +44,9 @@ function renderSidebarSync() {
   else if(handle)message='Подключён локальный XLSX.';
   $('#sidebar-sync-status').textContent=message;
   $('#sidebar-sync-refresh').disabled=refreshing||busy||conflict;
+  const retry=$('#sidebar-sync-retry');
+  retry.hidden=!(remoteStore?remoteRevision!==state.revision:handle&&syncedRevision!==state.revision);
+  retry.disabled=refreshing||busy||conflict;
   $('#sidebar-sync-connect').hidden=!githubConnectionIssue||!!remoteStore||conflict;
   panel.dataset.warning=String(warning);
   panel.hidden=false;
@@ -204,6 +207,22 @@ const functionMatrix=createFunctionMatrix({
 const peopleUI=createPeopleUI({getState:()=>state,commit,toast,canEdit:()=>!busy&&!conflict&&!githubUI?.isWorking()});
 githubUI=createGitHubUI({getState:()=>state,encode:encodeWorkbook,decode:decodeWorkbook,replaceLocal:commitImport,setRemote:store=>{remoteStore=store;remoteRevision=store?state.revision:-1;remoteError='';githubConnectionIssue='';handle=null;baseline=null;},canEdit:()=>!busy&&!conflict,toast,refresh:(error='')=>{if(error)githubConnectionIssue=error;render();if(error)fileStatus(error);},hasUnsynced:()=>localStorage.getItem('voxys.github.dirty')==='1'});
 $('#sidebar-sync-refresh')?.addEventListener('click',()=>githubUI.refreshFromGitHub());
+$('#sidebar-sync-retry').addEventListener('click',async()=>{
+  if(!canEditRecords()||(!remoteStore&&!handle)||banksUI.hasUnsaved())return;
+  busy=true;
+  fileStatus();
+  let error='';
+  try{
+    await writeConnected();
+    toast('Изменения сохранены в XLSX.');
+  }catch(err){
+    error=err.message;
+    toast('XLSX не обновлён: '+error);
+  }finally{
+    busy=false;
+    fileStatus(error);
+  }
+});
 $('#sidebar-sync-connect')?.addEventListener('click',()=>githubUI.open());
 hideCompleted.onchange=()=>{
   if(hideCompleted.checked&&$('#filter-status').value==='Завершена')$('#filter-status').value='';

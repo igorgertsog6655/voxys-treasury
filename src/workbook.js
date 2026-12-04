@@ -89,7 +89,8 @@ export function decodeWorkbook(bytes,X=globalThis.XLSX) {
     s.banks=readRows(wb,'Банки',fields,X,optionalBankFields).map(row=>{
       const flags={};
       for(const [key] of BANK_FLAGS){
-        if(row[key]==='Да')flags[key]=true;
+        const value=row[key];
+        if(value===true||value===1||['да','true','1','✓','✔','×'].includes(String(value).trim().toLowerCase()))flags[key]=true;
         delete row[key];
       }
       if(row.ownerId==='')delete row.ownerId;

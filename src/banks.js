@@ -151,6 +151,8 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
   const scrollRanges=scrollBars.map(bar=>bar.querySelector('input'));
   let editedBankId='',contactBankId='',editedContactId='';
   let draft=null;
+  let savingFlags=false;
+  const pendingFlags=new Map();
 
   let columnSettings=readColumnSettings(),pendingColumns;
   const columnsDialog=document.getElementById('bank-columns-dialog');
@@ -352,7 +354,7 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
   function renderBankColumn(bank,[key,,heading],latest){
     if(flagKeys.has(key))return `<td class="bank-flag"><label class="bank-flag-control">
       <input type="checkbox" data-bank-flag="${key}" data-bank-id="${esc(bank.id)}"
-        aria-label="${heading} — ${esc(bank.name)}"${bank[key]?' checked':''}>
+        aria-label="${heading} — ${esc(bank.name)}"${(pendingFlags.get(bank.id)?.[key]??bank[key])?' checked':''}>
       ${key==='refusal'?'<span class="bank-refusal-mark" aria-hidden="true">×</span>':''}
     </label></td>`;
     if(key==='nextStep'&&latest)return inlineCell(bank,contactFields[3],{contact:latest});
@@ -405,7 +407,7 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
     [...bankList.querySelectorAll('[data-bank-inline]')].find(button=>
       button.dataset.bankInline===id&&button.dataset.bankField===field)?.focus({preventScroll:true});
   }
-  const hasUnsaved=()=>Boolean(draft&&draft.value!==draft.original);
+  const hasUnsaved=()=>savingFlags||Boolean(draft&&draft.value!==draft.original);
 
   let draggedRow=null,dropRow=null;
   function clearDropRow() {
@@ -479,17 +481,38 @@ export function createBanksUI({getState,commit,canEdit,isFullySaved,toast,esc,fo
   bankList.addEventListener('change',async event=>{
     const checkbox=event.target.closest('[data-bank-flag]');
     const key=checkbox?.dataset.bankFlag;
-    if(!BANK_FLAGS.some(([field])=>field===key))return;
-    const state=getState();
-    const bank=state.banks.find(item=>item.id===checkbox.dataset.bankId);
+    if(!flagKeys.has(key))return;
+    const bank=getState().banks.find(item=>item.id===checkbox.dataset.bankId);
     if(!bank)return;
-    try{
-      if(!canEdit())throw Error('Дождитесь завершения сохранения.');
-      const next=saveBank(state,{id:bank.id,name:bank.name,[key]:checkbox.checked});
-      if(next!==state)await commit(next);
-    }catch(err){
+    if(!savingFlags&&!canEdit()){
       checkbox.checked=Boolean(bank[key]);
-      toast(err.message);
+      return toast('Дождитесь завершения сохранения.');
+    }
+    const changes=pendingFlags.get(bank.id)??{};
+    changes[key]=checkbox.checked;
+    pendingFlags.set(bank.id,changes);
+    if(savingFlags)return;
+
+    savingFlags=true;
+    try{
+      while(pendingFlags.size){
+        const batch=[...pendingFlags];
+        pendingFlags.clear();
+        const state=getState();
+        let next=state;
+        for(const [id,flags] of batch){
+          const current=next.banks.find(item=>item.id===id);
+          if(!current)throw Error('Банк не найден.');
+          next=saveBank(next,{id,name:current.name,...flags});
+        }
+        if(next!==state)await commit(next);
+      }
+    }catch(err){
+      pendingFlags.clear();
+      render();
+      toast('Не удалось сохранить отметки: '+err.message);
+    }finally{
+      savingFlags=false;
     }
   });
   bankList.addEventListener('click',event=>{
